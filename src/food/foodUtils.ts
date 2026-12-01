@@ -1,5 +1,5 @@
 import type { DailyRecord, FoodItem, MealType, UnestimatedMeal } from '../types.ts'
-import { createFoodId, roundToOneDecimal } from '../utils.ts'
+import { createFoodId, createUnestimatedMealId, roundToOneDecimal } from '../utils.ts'
 
 export const mealLabels: Record<MealType, string> = {
   breakfast: '早餐', lunch: '午餐', dinner: '晚餐', snack: '加餐', unspecified: '未分餐',
@@ -40,6 +40,13 @@ export const scaleFoods = (foods: FoodValues[], servings: number, meal: MealType
 // https://react.dev/learn/updating-arrays-in-state
 export const appendFoods = (record: DailyRecord, foods: FoodItem[]): DailyRecord =>
   foods.length ? { ...record, foods: [...foods, ...record.foods], nutritionComplete: false } : record
+
+export const appendMealNote = (record: DailyRecord, description: string, meal: MealType): DailyRecord => {
+  const text = description.trim()
+  if (!text) return record
+  const note = { id: createUnestimatedMealId(), description: text, meal, reason: '' }
+  return { ...record, unestimatedMeals: [note, ...record.unestimatedMeals], nutritionComplete: false }
+}
 
 export const restoreDeletedFood = (record: DailyRecord, deleted: DeletedFood): DailyRecord => {
   if (record.date !== deleted.date) return record

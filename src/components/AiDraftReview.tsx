@@ -200,7 +200,7 @@ export function AiDraftReview({
       <div className="ai-food-heading">
         <div>
           <h4>饮食草稿</h4>
-          <p>范围是 AI 的估算依据，最终值可直接修改。</p>
+          <p>最终值可修改。缺少热量或蛋白质的食物会保存到「营养待估算」，补齐后计入汇总。</p>
         </div>
         <button
           type="button"

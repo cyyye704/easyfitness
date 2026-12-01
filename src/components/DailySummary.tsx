@@ -1,5 +1,5 @@
 import type { DailyRecord, NutritionSummary, RatingResult } from '../types'
-import { isNutritionComplete } from '../utils'
+import { getNutritionLogStatus, getRatingLabel, hasNutritionValues } from '../utils'
 import { formatCorosSleep } from '../coros/import'
 
 type DailySummaryProps = {
@@ -9,6 +9,7 @@ type DailySummaryProps = {
 }
 
 export function DailySummary({ record, summary, rating }: DailySummaryProps) {
+  const showNutrition = hasNutritionValues(record)
   return (
     <section className="panel summary-panel" aria-labelledby="summary-title">
       <div className="section-heading">
@@ -17,19 +18,19 @@ export function DailySummary({ record, summary, rating }: DailySummaryProps) {
 
       <div className="summary-grid">
         <div>
-          <span>摄入热量</span>
-          <strong>{summary.totalCalories}</strong>
+          <span>已记录热量</span>
+          <strong>{showNutrition ? summary.totalCalories : '—'}</strong>
           <small>kcal</small>
         </div>
         <div>
-          <span>蛋白质</span>
-          <strong>{summary.totalProtein}</strong>
+          <span>已记录蛋白质</span>
+          <strong>{showNutrition ? summary.totalProtein : '—'}</strong>
           <small>g</small>
         </div>
         <div>
           <span>评价</span>
-          <strong>{rating.rating}</strong>
-          <small>{rating.rating === '待补充' ? '记录尚未完整' : `${rating.score >= 0 ? '+' : ''}${rating.score}`}</small>
+          <strong>{getRatingLabel(record, rating)}</strong>
+          {rating.rating !== '待补充' && <small>{rating.score >= 0 ? '+' : ''}{rating.score}</small>}
         </div>
       </div>
 
@@ -40,19 +41,14 @@ export function DailySummary({ record, summary, rating }: DailySummaryProps) {
         <p>来源：COROS · 读取于 {new Date(record.coros.syncedAt).toLocaleString('zh-CN')}</p>
       </div>}
 
-      {!isNutritionComplete(record) && (
-        <p className="summary-incomplete-note">
-          饮食尚未确认完整，以上数字仅代表已记录部分。
-          {record.unestimatedMeals.length > 0 && ` 另有 ${record.unestimatedMeals.length} 条未估算饮食。`}
-        </p>
-      )}
+      <p className="summary-incomplete-note">{getNutritionLogStatus(record)}</p>
 
       <ul className="reason-list">
         {rating.reasons.map((reason) => (
           <li key={reason}>{reason}</li>
         ))}
       </ul>
-      <p className="food-help">饮食记完、训练状态确认并填写睡眠后生成评价。评分沿用通用规则，不代表个人营养目标。</p>
+      <p className="food-help">全天摄入可计算、训练状态已确认且已填写睡眠时，生成通用评分。</p>
     </section>
   )
 }

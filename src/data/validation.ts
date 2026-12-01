@@ -103,17 +103,17 @@ export const parseDailyRecord = (value: unknown, expectedDate?: string): DailyRe
       !isNonemptyText(meal.id) ||
       mealIds.has(meal.id) ||
       !isNonemptyText(meal.description) ||
-      !isText(meal.reason)
+      !isText(meal.reason) ||
+      (meal.meal !== undefined && !isMealType(meal.meal))
     ) {
       return invalid()
     }
     mealIds.add(meal.id)
-    return { id: meal.id, description: meal.description, reason: meal.reason }
+    return {
+      id: meal.id, description: meal.description, reason: meal.reason,
+      ...(meal.meal === undefined ? {} : { meal: meal.meal }),
+    }
   })
-
-  if (value.nutritionComplete === true && unestimatedMeals.length > 0) {
-    return invalid()
-  }
 
   return {
     date: value.date,

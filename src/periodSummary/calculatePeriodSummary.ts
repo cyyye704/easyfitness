@@ -90,6 +90,7 @@ export const calculatePeriodSummary = (
   const nutritionSummaries = nutritionRecords.map((record) =>
     summarizeNutrition(record.foods),
   )
+  const loggedDays = selectedRecords.filter((record) => record.nutritionComplete).length
   const completeSummaries = selectedRecords.filter(isNutritionComplete).map((record) => summarizeNutrition(record.foods))
   const sleepHours = selectedRecords.flatMap((record) =>
     record.sleepHours === null ? [] : [record.sleepHours],
@@ -115,13 +116,9 @@ export const calculatePeriodSummary = (
   } else if (weightReadings.length < 6) {
     limitations.push('体重样本较少，当前变化基于最早值和最新值。')
   }
-  if (nutritionRecords.length === 0) {
-    limitations.push(`该周期没有可计算的饮食条目；确认完整记录 ${completeSummaries.length} 天。`)
-  } else {
-    limitations.push(
-      `已记录部分均值基于 ${nutritionRecords.length} 个饮食日期；完整日均值基于 ${completeSummaries.length} 个已确认记完且无未估算饮食的日期。未确认日期不能视为全天摄入。`,
-    )
-  }
+  limitations.push(
+    `${nutritionRecords.length} 天有可计算的食物条目。饮食确认记完 ${loggedDays} 天，其中 ${completeSummaries.length} 天计入全天摄入均值。`,
+  )
   if (unestimatedMealCount > 0) {
     limitations.push(
       `共有 ${unestimatedMealCount} 条未估算饮食，未计入热量和蛋白质均值。`,
@@ -146,6 +143,7 @@ export const calculatePeriodSummary = (
     },
     nutrition: {
       recordedDays: nutritionRecords.length,
+      loggedDays,
       completeDays: completeSummaries.length,
       completeAverageCalories: completeSummaries.length > 0
         ? Math.round(average(completeSummaries.map((item) => item.totalCalories))) : null,

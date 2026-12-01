@@ -31,6 +31,10 @@ const translateError = (error: unknown, status = 0) => {
   if (status === 0) {
     return new CloudDataError('network')
   }
+  if (code === '23514' && isObject(error) && typeof error.message === 'string' &&
+      error.message.includes('daily_record_confirmation_shape')) {
+    return new CloudDataError('invalid', '云端未接受当天的记录状态，请检查饮食记完状态的数据库迁移后重试。')
+  }
   if (code.startsWith('22') || code.startsWith('23')) {
     return new CloudDataError('invalid')
   }

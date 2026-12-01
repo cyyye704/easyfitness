@@ -131,6 +131,16 @@ test('cloud failures are classified without exposing service error details', asy
   await assert.rejects(repository.saveRecord(record, null), hasKind('network'))
 })
 
+test('a legacy confirmation constraint reports the migration needed to save a qualitative day', async () => {
+  const { repository } = makeRepository(() => Response.json({
+    code: '23514', message: 'violates check constraint "daily_record_confirmation_shape"',
+  }, { status: 400 }))
+  await assert.rejects(repository.saveRecord({
+    ...record, nutritionComplete: true,
+    unestimatedMeals: [{ id: 'note', meal: 'dinner', description: '火锅', reason: '' }],
+  }, null), /数据库迁移/)
+})
+
 test('malformed and cross-account cloud rows fail instead of silently losing content', async () => {
   for (const bad of [
     { user_id: otherUserId, date: record.date, data: record, revision: 1 },

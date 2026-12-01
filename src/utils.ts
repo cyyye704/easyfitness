@@ -67,6 +67,19 @@ export const summarizeNutrition = (foods: FoodItem[]): NutritionSummary => {
 export const isNutritionComplete = (record: DailyRecord) =>
   record.nutritionComplete === true && record.unestimatedMeals.length === 0
 
+export const hasNutritionValues = (record: DailyRecord) =>
+  record.foods.length > 0 || isNutritionComplete(record)
+
+export const getNutritionLogStatus = (record: DailyRecord) => {
+  const pending = record.unestimatedMeals.length
+  if (!record.nutritionComplete && !record.foods.length && !pending) return '尚未记录饮食'
+  const status = record.nutritionComplete ? '饮食已记完' : '饮食记录中'
+  return pending ? `${status} · ${pending} 条未估算` : status
+}
+
+export const getRatingLabel = (record: DailyRecord, result: RatingResult) =>
+  record.nutritionComplete && record.unestimatedMeals.length ? '暂无总评' : result.rating
+
 export const evaluateRecord = (record: DailyRecord): RatingResult => {
   const summary = summarizeNutrition(record.foods)
   const reasons: string[] = []
@@ -92,7 +105,7 @@ export const evaluateRecord = (record: DailyRecord): RatingResult => {
 
   if (record.unestimatedMeals.length > 0) {
     reasons.push(
-      `有 ${record.unestimatedMeals.length} 条饮食未估算，营养汇总不完整`,
+      `有 ${record.unestimatedMeals.length} 条饮食未估算，暂无法评价全天摄入`,
     )
   }
 

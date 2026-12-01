@@ -161,12 +161,16 @@ begin
     raise exception 'An invalid training confirmation was accepted';
   exception when check_violation then null;
   end;
-  begin
-    insert into public.daily_records (user_id, date, data)
-    values (alice_id, '2026-10-30', '{"date":"2026-10-30","weightKg":null,"sleepHours":null,"training":"","nutritionComplete":true,"foods":[],"unestimatedMeals":[{"id":"unknown","description":"Dinner","reason":"Unknown portion"}]}');
-    raise exception 'Unestimated nutrition was accepted as complete';
-  exception when check_violation then null;
-  end;
+  insert into public.daily_records (user_id, date, data)
+  values (alice_id, '2026-10-30', '{"date":"2026-10-30","weightKg":null,"sleepHours":null,"training":"","nutritionComplete":true,"foods":[],"unestimatedMeals":[{"id":"unknown","description":"Hotpot","reason":"","meal":"dinner"}]}');
+  if not exists (
+    select 1 from public.daily_records where user_id = alice_id and date = '2026-10-30'
+      and data -> 'nutritionComplete' = 'true'::jsonb
+      and data -> 'unestimatedMeals' -> 0 ->> 'meal' = 'dinner'
+  ) then
+    raise exception 'A finished food log must retain its qualitative meal';
+  end if;
+  delete from public.daily_records where user_id = alice_id and date = '2026-10-30';
   -- JSON null and wrong scalar types must not bypass CHECK via SQL null semantics.
   for invalid_confirmation in
     select value from jsonb_array_elements(

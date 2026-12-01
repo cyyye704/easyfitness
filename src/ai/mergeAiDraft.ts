@@ -29,21 +29,21 @@ export const mergeFoodNameAndAmount = (name: string, amountText: string) => {
   return normalizedName.endsWith(suffix) ? normalizedName : `${normalizedName}${suffix}`
 }
 
-const toFoodItem = (food: AiFoodDraft): FoodItem | null => {
+const appendDraftFood = (food: AiFoodDraft, foods: FoodItem[], notes: UnestimatedMeal[]) => {
   const name = mergeFoodNameAndAmount(food.name, food.amountText)
+  if (!name) return
   const calories = normalizeDraftNumber(food.calories)
   const protein = normalizeDraftNumber(food.protein)
 
-  if (!name || (calories === null && protein === null)) {
-    return null
+  if (calories === null || protein === null) {
+    const values = [
+      calories === null ? '热量待估算' : `草稿热量 ${Math.round(calories)} kcal`,
+      protein === null ? '蛋白质待估算' : `草稿蛋白质 ${roundToOneDecimal(protein)} g`,
+    ]
+    notes.push({ id: createUnestimatedMealId(), description: name, reason: values.join('，') })
+    return
   }
-
-  return {
-    id: createFoodId(),
-    name,
-    calories: calories === null ? 0 : Math.round(calories),
-    protein: protein === null ? 0 : roundToOneDecimal(protein),
-  }
+  foods.push({ id: createFoodId(), name, calories: Math.round(calories), protein: roundToOneDecimal(protein) })
 }
 
 const toUnestimatedMeal = (
@@ -75,8 +75,8 @@ export const mergeTrainingText = (currentTraining: string, draftTraining: string
 }
 
 export const hasSaveableAiDraft = (draft: AiDailyDraft) =>
-  draft.foods.some((food) => toFoodItem(food) !== null) ||
-  draft.unestimatedMeals.some((meal) => toUnestimatedMeal(meal) !== null) ||
+  draft.foods.some((food) => food.name.trim().length > 0) ||
+  draft.unestimatedMeals.some((meal) => meal.description.trim().length > 0) ||
   draft.training.trim().length > 0 ||
   normalizeDraftNumber(draft.weightKg) !== null ||
   normalizeDraftNumber(draft.sleepHours, 24) !== null
@@ -98,14 +98,13 @@ export const mergeAiDraft = (
   draft: AiDailyDraft,
   options: AiMergeOptions,
 ): DailyRecord => {
-  const newFoods = draft.foods.flatMap((food) => {
-    const normalized = toFoodItem(food)
-    return normalized ? [normalized] : []
-  })
-  const newUnestimatedMeals = draft.unestimatedMeals.flatMap((meal) => {
+  const newFoods: FoodItem[] = []
+  const newUnestimatedMeals: UnestimatedMeal[] = []
+  for (const food of draft.foods) appendDraftFood(food, newFoods, newUnestimatedMeals)
+  for (const meal of draft.unestimatedMeals) {
     const normalized = toUnestimatedMeal(meal)
-    return normalized ? [normalized] : []
-  })
+    if (normalized) newUnestimatedMeals.push(normalized)
+  }
 
   const draftWeight = normalizeDraftNumber(draft.weightKg)
   const draftSleep = normalizeDraftNumber(draft.sleepHours, 24)

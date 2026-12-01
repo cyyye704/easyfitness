@@ -3,6 +3,9 @@ import test from 'node:test'
 import {
   createEmptyRecord,
   evaluateRecord,
+  getNutritionLogStatus,
+  getRatingLabel,
+  hasNutritionValues,
   hasRecordContent,
   isDateKey,
   summarizeNutrition,
@@ -86,4 +89,22 @@ test('unestimated meals do not change nutrition totals or rating score', () => {
   })
   assert.equal(evaluateRecord(record).score, 0)
   assert.match(evaluateRecord(record).reasons[0], /未估算/)
+})
+
+test('confirmed qualitative logs preserve unknown values and withhold full-day scores', () => {
+  const empty = createEmptyRecord('2026-09-29')
+  const dinner = { id: 'u', description: '外食晚餐', reason: '' }
+  const finished = { ...empty, nutritionComplete: true, trainingStatus: 'rest' as const, sleepHours: 6.5 }
+  const qualitative = { ...finished, unestimatedMeals: [dinner] }
+  assert.equal(hasNutritionValues(empty), false)
+  assert.equal(hasNutritionValues(qualitative), false)
+  assert.equal(hasNutritionValues(finished), true)
+  assert.equal(getNutritionLogStatus(qualitative), '饮食已记完 · 1 条未估算')
+  const rated = evaluateRecord(qualitative)
+  assert.equal(rated.rating, '待补充')
+  assert.equal(rated.score, 0)
+  assert.equal(getRatingLabel(qualitative, rated), '暂无总评')
+  const partial = { ...qualitative, foods: [{ id: 'f', name: '早餐', calories: 300, protein: 8 }] }
+  assert.equal(hasNutritionValues(partial), true)
+  assert.equal(evaluateRecord(partial).score, 0)
 })

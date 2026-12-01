@@ -44,6 +44,7 @@ test('production record fields survive local reload, import planning and cloud p
 })
 
 test('a real Supabase request preserves meal and confirmation fields in both directions', async () => {
+  const logged = { ...confirmed, unestimatedMeals: [{ id: 'hotpot', meal: 'dinner' as const, description: '火锅', reason: '' }] }
   let requestBody: { user_id: string; date: string; data: DailyRecord } | null = null
   const client = createClient('https://features.example.invalid', 'public-test-key', {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
@@ -52,9 +53,9 @@ test('a real Supabase request preserves meal and confirmation fields in both dir
       return Response.json([{ ...requestBody, revision: 12 }], { status: 201 })
     } },
   })
-  const saved = await createCloudRepository(client, account).saveRecord(confirmed, null)
-  assert.deepEqual(requestBody, { user_id: account, date, data: confirmed })
-  assert.deepEqual(saved, { data: confirmed, revision: 12 })
+  const saved = await createCloudRepository(client, account).saveRecord(logged, null)
+  assert.deepEqual(requestBody, { user_id: account, date, data: logged })
+  assert.deepEqual(saved, { data: logged, revision: 12 })
 })
 
 test('legacy records gain unconfirmed defaults without treating training notes as confirmed', () => {
@@ -86,7 +87,7 @@ test('invalid new fields are rejected instead of being silently stripped', () =>
     ...confirmed, foods: [{ ...confirmed.foods[0], meal: 'midnight' }],
   }), CloudDataError)
   assert.throws(() => parseDailyRecord({
-    ...confirmed, unestimatedMeals: [{ id: 'unknown', description: 'Dinner', reason: 'Unknown portion' }],
+    ...confirmed, unestimatedMeals: [{ id: 'unknown', description: 'Dinner', reason: 'Unknown portion', meal: 'midnight' }],
   }), CloudDataError)
 })
 

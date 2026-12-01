@@ -15,6 +15,7 @@ export type UnestimatedMeal = {
   id: string
   description: string
   reason: string
+  meal?: MealType
 }
 
 export type CorosDailyData = {
@@ -29,6 +30,7 @@ export type DailyRecord = {
   weightKg: number | null
   training: string
   trainingStatus: TrainingStatus
+  /** The user confirmed that all food was logged, including unestimated meals. */
   nutritionComplete: boolean
   sleepHours: number | null
   foods: FoodItem[]

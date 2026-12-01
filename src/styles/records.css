@@ -396,3 +396,9 @@ button {
 .template-import {
   overflow-wrap: anywhere;
 }
+
+.food-editor .nutrition-input-toggle {
+  align-self: end;
+  justify-self: start;
+  min-height: 44px;
+}

@@ -144,6 +144,7 @@ export const loadRecords = (): LoadRecordsResult => {
                     : `legacy-meal-${date}-${index}`,
                 description,
                 reason,
+                ...(meal.meal === undefined ? {} : { meal: normalizeMeal(meal.meal) }),
               },
             ]
           })
@@ -173,10 +174,10 @@ export const loadRecords = (): LoadRecordsResult => {
         training: typeof value.training === 'string' ? value.training : '',
         trainingStatus: value.trainingStatus === 'trained' || value.trainingStatus === 'rest'
           ? value.trainingStatus : 'unrecorded',
-        nutritionComplete: value.nutritionComplete === true && unestimatedMeals.length === 0 &&
+        nutritionComplete: value.nutritionComplete === true &&
           Array.isArray(value.foods) && foods.length === value.foods.length &&
           (value.unestimatedMeals === undefined ||
-            (Array.isArray(value.unestimatedMeals) && value.unestimatedMeals.length === 0)),
+            (Array.isArray(value.unestimatedMeals) && unestimatedMeals.length === value.unestimatedMeals.length)),
         foods,
         unestimatedMeals,
         ...(coros === undefined ? {} : { coros }),

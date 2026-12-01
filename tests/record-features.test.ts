@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { afterEach, test } from 'node:test'
-import { appendFoods, parseFoodValues, restoreDeletedFood, scaleFoods } from '../src/food/foodUtils.ts'
+import { appendFoods, appendMealNote, parseFoodValues, restoreDeletedFood, scaleFoods } from '../src/food/foodUtils.ts'
 import { loadFoodTemplates, saveFoodTemplates } from '../src/food/templateStorage.ts'
 import { calculateWeightTrend } from '../src/periodSummary/weightTrend.ts'
 import { createEmptyRecord } from '../src/utils.ts'
@@ -17,6 +17,20 @@ const useStorage = () => {
   return data
 }
 const food = { id: 'old', name: '早餐', calories: 200, protein: 10, meal: 'breakfast' as const }
+
+test('a qualitative meal can close the food log and retains its meal on local reload', () => {
+  useStorage()
+  const record = { ...createEmptyRecord('2026-09-29'), nutritionComplete: true, foods: [food] }
+  assert.equal(appendMealNote(record, '   ', 'dinner'), record)
+  const next = appendMealNote(record, ' 晚上吃了火锅 ', 'dinner')
+  assert.equal(next.nutritionComplete, false)
+  assert.equal(next.unestimatedMeals[0].description, '晚上吃了火锅')
+  assert.equal(next.unestimatedMeals[0].meal, 'dinner')
+  assert.deepEqual(next.foods, [food])
+  const closed = { ...next, nutritionComplete: true }
+  assert.equal(saveRecords({ [record.date]: closed }).ok, true)
+  assert.deepEqual(loadRecords().records[record.date], closed)
+})
 
 test('food validation distinguishes missing values from explicit zero', () => {
   for (const value of ['', ' ', '-1', 'NaN', 'Infinity', '100001']) {

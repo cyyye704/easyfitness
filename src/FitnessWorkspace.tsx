@@ -4,6 +4,9 @@ import type { DataRepository } from './data/types'
 import { LocalImportPanel } from './components/LocalImportPanel'
 import { DailySummary } from './components/DailySummary'
 import { FoodLog } from './components/FoodLog'
+import { QuickMeal } from './components/QuickMeal'
+import { loadFoodTemplates, saveFoodTemplates } from './food/templateStorage'
+import type { FoodTemplate } from './food/foodUtils'
 import { HistoryList } from './components/HistoryList'
 import { KnowledgePanel } from './components/KnowledgePanel'
 import { NaturalLogPanel } from './components/NaturalLogPanel'
@@ -49,6 +52,13 @@ export function FitnessWorkspace({ repository, userId, email, onSignOut, onSignI
   const data = useWorkspaceData(repository)
   const { records, profile, store } = data
   const [activeDate, setActiveDate] = useState(getTodayKey)
+  const [templateStore, setTemplateStore] = useState(() => loadFoodTemplates(userId))
+  const saveTemplates = (templates: FoodTemplate[]) => {
+    if (!templateStore.writable) return false
+    const error = saveFoodTemplates(templates, userId)
+    setTemplateStore((previous) => ({ ...previous, templates: error ? previous.templates : templates, error }))
+    return error === null
+  }
   const [initialDraft] = useState(() => loadProfileDraft(userId))
   const [profileDraftSeed, setProfileDraftSeed] = useState<StoredProfileDraft | null>(initialDraft.value)
   const [profileNotice, setProfileNotice] = useState<string | null>(initialDraft.warning)
@@ -265,11 +275,18 @@ export function FitnessWorkspace({ repository, userId, email, onSignOut, onSignI
         {!data.loading && !data.loadError && <>
           {showImport && activePage !== 'account' && <p className="storage-notice">本机导入尚未关闭。<button type="button" className="course-text-button" onClick={() => navigate('account')}>返回账号与数据</button></p>}
           <fieldset className="workspace-fields" disabled={data.busy || signingOut || openingSignIn || showImport}>
-            {renderModule('home', <WorkspaceOverview record={activeRecord} summary={summary} rating={rating} hasProfile={Boolean(profile)} onNavigate={navigate} />)}
+            {templateStore.error && (activePage === 'home' || activePage === 'records') &&
+              <p className="ai-inline-error" role="alert">{templateStore.error}</p>}
+            {renderModule('home', <WorkspaceOverview record={activeRecord} summary={summary} rating={rating}
+              hasProfile={Boolean(profile)} onNavigate={navigate}
+              onConfirmFoodLog={complete => updateRecord({ ...activeRecord, nutritionComplete: complete })}
+              quickMeal={<QuickMeal key={activeDate} record={activeRecord} records={records}
+                templates={templateStore.templates} onChange={updateRecord} />} />)}
             {renderModule('records', <>
               <TodayForm record={activeRecord} onChange={updateRecord} />
               {/* Only changing the record date resets this editor, never module navigation. */}
               <FoodLog key={activeDate} userId={userId} record={activeRecord}
+                templates={templateStore.templates} onSaveTemplates={saveTemplates}
                 previousRecord={records[shiftDateKey(activeDate, -1)]} onChange={updateRecord} />
               <DailySummary record={activeRecord} summary={summary} rating={rating} />
             </>)}

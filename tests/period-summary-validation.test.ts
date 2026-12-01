@@ -64,9 +64,25 @@ test('complete-day metrics reject impossible counts and averages', () => {
     { ...metrics.nutrition, completeDays: 1 },
     { ...metrics.nutrition, completeAverageCalories: 100 },
     { ...metrics.nutrition, completeDays: -1 },
+    { ...metrics.nutrition, loggedDays: 1 },
   ]) {
     assert.throws(() => normalizePeriodSummaryMetrics({ ...metrics, nutrition }), PeriodSummaryValidationError)
   }
+})
+
+test('finished qualitative days have distinct validated counts with a fallback for old clients', () => {
+  assert.ok(metrics)
+  const qualitative = {
+    ...metrics,
+    coverage: { recordedDays: 1 },
+    nutrition: { ...metrics.nutrition, loggedDays: 1, unestimatedMealCount: 1, daysWithUnestimatedMeals: 1 },
+  }
+  assert.deepEqual(normalizePeriodSummaryMetrics(qualitative), qualitative)
+  assert.throws(() => normalizePeriodSummaryMetrics({
+    ...qualitative, nutrition: { ...qualitative.nutrition, daysWithUnestimatedMeals: 0, unestimatedMealCount: 0 },
+  }), PeriodSummaryValidationError)
+  const legacy = { ...metrics, nutrition: { ...metrics.nutrition, loggedDays: undefined } }
+  assert.deepEqual(normalizePeriodSummaryMetrics(legacy), metrics)
 })
 
 test('DeepSeek period summary output is parsed through a strict JSON shape', () => {

@@ -1,5 +1,5 @@
 import type { DailyRecord } from '../types'
-import { evaluateRecord, isNutritionComplete, summarizeNutrition } from '../utils'
+import { evaluateRecord, getNutritionLogStatus, getRatingLabel, hasNutritionValues, summarizeNutrition } from '../utils'
 
 type HistoryListProps = {
   records: DailyRecord[]
@@ -29,13 +29,11 @@ export function HistoryList({ records, activeDate, onSelectDate }: HistoryListPr
                 >
                   <span>
                     <strong>{record.date}</strong>
-                    <small>{rating.rating}</small>
+                    <small>{getRatingLabel(record, rating)}</small>
                   </span>
                   <span>
-                    {summary.totalCalories} kcal / {summary.totalProtein} g
-                    {isNutritionComplete(record) ? ' · 饮食已记完' : ' · 饮食待确认'}
-                    {record.unestimatedMeals.length > 0 &&
-                      ` · ${record.unestimatedMeals.length} 条未估算`}
+                    {getNutritionLogStatus(record)}
+                    {hasNutritionValues(record) && ` · 已记录 ${summary.totalCalories} kcal / ${summary.totalProtein} g`}
                   </span>
                   {record.coros?.activeCaloriesKcal != null && <span>COROS 活动 {record.coros.activeCaloriesKcal} kcal</span>}
                 </button>

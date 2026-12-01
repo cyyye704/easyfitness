@@ -66,9 +66,21 @@ test('complete-day means exclude partial logs and unestimated meals', () => {
       unestimatedMeals: [{ id: 'm', description: '聚餐', reason: '' }] }),
   }, '2026-09-01', '2026-09-07')!
   assert.equal(metrics.nutrition.completeDays, 1)
+  assert.equal(metrics.nutrition.loggedDays, 2)
   assert.equal(metrics.nutrition.completeAverageCalories, 1800)
   assert.equal(metrics.nutrition.recordedDays, 3)
   assert.equal(metrics.training.days, 0)
+})
+
+test('a finished qualitative-only day counts as logged with no invented nutrition', () => {
+  const qualitative = record('2026-09-01', { nutritionComplete: true,
+    unestimatedMeals: [{ id: 'u', description: '外食午餐', reason: '' }] })
+  const metrics = calculatePeriodSummary({ [qualitative.date]: qualitative }, qualitative.date, qualitative.date)!
+  assert.equal(metrics.coverage.recordedDays, 1)
+  assert.equal(metrics.nutrition.loggedDays, 1)
+  assert.equal(metrics.nutrition.completeDays, 0)
+  assert.equal(metrics.nutrition.averageCalories, null)
+  assert.equal(metrics.nutrition.completeAverageProtein, null)
 })
 
 test('six weight readings use first and last three-reading averages', () => {

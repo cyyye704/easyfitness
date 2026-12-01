@@ -97,7 +97,7 @@ test('amount suffix is appended exactly once', () => {
   assert.equal(mergeFoodNameAndAmount('米饭（一碗）', '一碗'), '米饭（一碗）')
 })
 
-test('blank names and foods with two invalid final values are ignored', () => {
+test('blank names are skipped and named foods without nutrition are kept as notes', () => {
   const result = mergeAiDraft(
     createEmptyRecord(date),
     draft({
@@ -109,16 +109,19 @@ test('blank names and foods with two invalid final values are ignored', () => {
     { replaceWeight: false, replaceSleep: false },
   )
   assert.equal(result.foods.length, 0)
+  assert.equal(result.unestimatedMeals.length, 1)
+  assert.equal(result.unestimatedMeals[0].description, '鸡胸肉（200 克）')
 })
 
-test('one valid nutrition value keeps the food and defaults the other to zero', () => {
+test('a partially estimated food retains the known value in its note until both values are available', () => {
   const result = mergeAiDraft(
     createEmptyRecord(date),
     draft({ foods: [food({ calories: null, protein: 20.26 })] }),
     { replaceWeight: false, replaceSleep: false },
   )
-  assert.equal(result.foods[0].calories, 0)
-  assert.equal(result.foods[0].protein, 20.3)
+  assert.equal(result.foods.length, 0)
+  assert.match(result.unestimatedMeals[0].reason, /20\.3 g/)
+  assert.match(result.unestimatedMeals[0].reason, /热量待估算/)
 })
 
 test('calories are rounded to an integer', () => {

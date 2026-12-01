@@ -262,8 +262,8 @@ export function PeriodSummaryPanel({
               </strong>
             </div>
             <div>
-              <span>统计依据</span>
-              <strong>{metrics.nutrition.recordedDays} 个饮食日期</strong>
+              <span>有可计算食物的日期</span>
+              <strong>{metrics.nutrition.recordedDays} 天</strong>
             </div>
             <div>
               <span>未估算饮食</span>
@@ -272,11 +272,11 @@ export function PeriodSummaryPanel({
           </div>
 
           <div className="complete-nutrition-strip">
-            <h3>完整记录日均值</h3>
-            <p>本周期 {metrics.nutrition.completeDays} 天已确认饮食记完且无未估算饮食。</p>
-            <strong>{metrics.nutrition.completeAverageCalories === null ? '暂无完整日数据' :
+            <h3>全天摄入均值</h3>
+            <p>本周期已确认饮食记完 {metrics.nutrition.loggedDays} 天，其中 {metrics.nutrition.completeDays} 天的全天营养可计算。</p>
+            <strong>{metrics.nutrition.completeAverageCalories === null ? '暂无可计算全天摄入的日期' :
               `${metrics.nutrition.completeAverageCalories} kcal / ${metrics.nutrition.completeAverageProtein} g 蛋白质`}</strong>
-            <p>仅代表这些完整日期，不推算未记录日期的摄入。</p>
+            <p>均值仅包含已记完且每项饮食都有营养值的日期。</p>
           </div>
 
           <div className="period-data-notes">

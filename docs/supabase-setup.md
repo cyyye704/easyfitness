@@ -87,6 +87,7 @@
 1. [202610280001_workspace.sql](../supabase/migrations/202610280001_workspace.sql)：建立数据表、RLS、版本序列和触发器。
 2. [202610280002_record_features.sql](../supabase/migrations/202610280002_record_features.sql)：为每日记录增加训练状态与营养记录完整性的约束。
 3. [202611040001_coros_records.sql](../supabase/migrations/202611040001_coros_records.sql)：校验可选的 COROS 睡眠和活动热量字段，并防止旧客户端更新时删除已有来源数据。连接配置见 [COROS 接入说明](coros-setup.md)。
+4. 上线首页快捷记餐前执行 [202612010001_meal_log_completion.sql](../supabase/migrations/202612010001_meal_log_completion.sql)，让含未估算餐食的日期也能保存「饮食已记完」。
 
 如果项目已经成功执行早期迁移，只需按顺序补执行尚未执行的迁移，不必删表、重建项目或再次导入数据。后续新增迁移继续按 `supabase/migrations/` 文件名顺序执行，不要只建表而跳过策略或触发器。
 
@@ -99,7 +100,7 @@
 
 两张表均启用 RLS；匿名角色无表权限，已登录用户仅可操作 `auth.uid()` 对应的行。版本号由数据库触发器维护，用于阻止旧设备覆盖新记录。不要为了排查前端错误关闭 RLS 或增加全表开放策略。
 
-002 不重写旧 JSON，也不修改已有行的版本号或 RLS。缺少新字段的旧记录继续有效，前端按“训练未确认、营养未完整记录”读取。新记录的 `trainingStatus` 只接受 `unrecorded`、`trained`、`rest`；`nutritionComplete` 必须是布尔值，存在未估算饮食时不能为 `true`。食物的 `meal` 标签仍作为 JSON 字段保存，由应用校验；旧食物没有标签时按未分类读取。
+上述迁移保留旧记录及版本号。旧记录缺少确认字段时按待确认读取。`trainingStatus` 只接受 `unrecorded`、`trained`、`rest`。`nutritionComplete` 是用户确认已记完饮食的布尔值。全天营养可计算还要求 `unestimatedMeals` 为空。食物和简记的 `meal` 标签由应用校验，旧记录缺少标签时按未分餐读取。
 
 执行全部迁移后，在测试项目运行 [workspace.sql](../supabase/tests/workspace.sql)，验证账号隔离、跨账号写入拒绝、版本冲突与新旧记录字段兼容。该脚本在事务里创建测试数据，结束时回滚；版本序列可能消耗编号，这是正常行为。如果已有同名表和自定义策略，先审查现有结构；迁移中的 `if not exists` 不会自动修复任意旧表或删除其他开放策略。
 

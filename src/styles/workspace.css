@@ -320,15 +320,24 @@
   padding: 8px 12px;
 }
 
+.overview-food-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.overview-food-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
 .overview-note {
   margin: 12px 0 0;
   color: #aaa3a7;
   font-size: 12px;
-}
-
-.overview-shortcuts {
-  display: grid;
-  gap: 12px;
 }
 
 .overview-shortcut {
@@ -345,11 +354,6 @@
   cursor: pointer;
   font: inherit;
   line-height: 1.65;
-}
-
-.overview-shortcut.primary-shortcut {
-  background: rgba(75, 15, 20, 0.68);
-  border-color: rgba(229, 35, 42, 0.4);
 }
 
 .overview-shortcut > svg {
@@ -437,9 +441,6 @@
   .overview-metrics {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 18px;
-  }
-  .overview-shortcuts {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 

@@ -18,6 +18,7 @@ export type PeriodSummaryMetrics = {
   }
   nutrition: {
     recordedDays: number
+    loggedDays: number
     completeDays: number
     completeAverageCalories: number | null
     completeAverageProtein: number | null
